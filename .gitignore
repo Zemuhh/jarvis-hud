@@ -1,0 +1,17 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+
+# Generated TTS audio cache
+backend/tts_cache/*.mp3
+
+# Local environment secrets
+.env
+
+# OS metadata
+.DS_Store
+Thumbs.db

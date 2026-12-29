@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. // Taktik Holografik HUD Arayüzü</title>
+  <meta name="description" content="JARVIS Akıllı Asistan ve Taktik Holografik HUD Komuta Merkezi — Sesli Komut, 3B Reaktör Çekirdeği, El Hareketi Takibi ve Gerçek Zamanlı İstihbarat Akışı." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/hud/style.css" />
+</head>
+<body class="hud-dormant" id="hud-body">
+  <!-- Ambient Holographic Scanlines & Corner Framing -->
+  <div class="hud-vignette" aria-hidden="true"></div>
+  <div class="hud-boot-sweep" id="hud-boot-sweep" aria-hidden="true"></div>
+
+  <div class="hud-corner hud-corner-tl" aria-hidden="true"></div>
+  <div class="hud-corner hud-corner-tr" aria-hidden="true"></div>
+  <div class="hud-corner hud-corner-bl" aria-hidden="true"></div>
+  <div class="hud-corner hud-corner-br" aria-hidden="true"></div>
+
+  <!-- High-Priority Perimeter Guest Alert Banner (GUEST_DETECTED) -->
+  <aside class="guest-alert-banner hidden" id="guest-alert-banner" role="alert" aria-live="assertive">
+    <div class="guest-alert-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 20h20L12 2z"></path>
+        <line x1="12" y1="9" x2="12" y2="14"></line>
+        <circle cx="12" cy="17" r="0.8" fill="currentColor"></circle>
+      </svg>
+    </div>
+    <div class="guest-alert-body">
+      <div class="guest-alert-kicker">UYARI: MİSAFİR ALGILANDI // ÇEVRE SENSÖRÜ</div>
+      <div class="guest-alert-detail">
+        <span class="guest-alert-label" id="guest-alert-label">Kedi Algılandı</span>
+        <span class="guest-alert-conf" id="guest-alert-conf">%92 GÜVEN</span>
+        <span class="guest-alert-msg" id="guest-alert-msg">"Sanırım bir misafirimiz var."</span>
+      </div>
+    </div>
+    <button type="button" class="hud-btn hud-btn-amber hud-btn-sm" id="btn-dismiss-guest" aria-label="Misafir uyarısını kapat">
+      ONAYLA
+    </button>
+  </aside>
+
+  <!-- Gesture Swipe Visual Flash Indicator -->
+  <div class="gesture-flash-toast hidden" id="gesture-flash-toast" aria-live="polite">
+    <span id="gesture-flash-text">◀ SOLA KAYDIRMA</span>
+  </div>
+
+  <!-- Main HUD Shell -->
+  <div class="hud-shell">
+    <!-- TOP TACTICAL HEADER -->
+    <header class="hud-header" id="hud-header">
+      <div class="header-left">
+        <div class="brand-emblem" aria-hidden="true">
+          <span class="emblem-ring"></span>
+          <span class="emblem-core"></span>
+        </div>
+        <div class="brand-titles">
+          <h1 class="hud-title">J.A.R.V.I.S. <span class="hud-title-sub">TAKTİK HUD</span></h1>
+          <div class="hud-status-row">
+            <span class="status-pill status-standby" id="system-awake-badge">BEKLEME MODU</span>
+            <span class="telemetry-tag" id="audio-engine-badge">SES: KİLİTLİ</span>
+          </div>
+        </div>
+        <button type="button" class="hud-btn hud-btn-primary hud-btn-boot" id="btn-boot-jarvis">
+          <span class="btn-pulse-dot"></span>
+          <span id="btn-boot-label">JARVIS SİSTEMİNİ BAŞLAT</span>
+        </button>
+      </div>
+
+      <div class="header-center">
+        <div class="hud-clock-block">
+          <div class="hud-clock-time" id="hud-clock-time">00:00:00</div>
+          <div class="hud-clock-date" id="hud-clock-date">SİSTEM ZAMANI SENKRONİZE</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="client-matrix" aria-label="Bağlı Cihaz Matrisi">
+          <div class="matrix-cell" title="Aktif PC HUD Ekranı">
+            <span class="matrix-label">HUD</span>
+            <span class="matrix-val" id="count-hud">1</span>
+          </div>
+          <div class="matrix-cell" title="Bağlı Mobil Kumanda">
+            <span class="matrix-label">KUMANDA</span>
+            <span class="matrix-val" id="count-remote">0</span>
+          </div>
+          <div class="matrix-cell" title="YOLOv8 Misafir/Kedi Sensörü">
+            <span class="matrix-label">SENSÖR</span>
+            <span class="matrix-val" id="count-watcher">0</span>
+          </div>
+        </div>
+
+        <div class="remote-url-box" id="remote-url-box" title="Telefon Kumanda Bağlantısını Kopyala">
+          <span class="remote-url-kicker">MOBİL KUMANDA AĞI (WI-FI)</span>
+          <button type="button" class="remote-url-btn" id="btn-copy-remote-url">
+            <span id="remote-url-text">http://127.0.0.1:8000/remote</span>
+            <span class="copy-tag" id="copy-remote-status">KOPYALA</span>
+          </button>
+        </div>
+
+        <div class="ws-connection-pill ws-connecting" id="ws-status-pill">
+          <span class="ws-dot"></span>
+          <span id="ws-status-text">WS: BAĞLANIYOR</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN VIEWPORT -->
+    <main class="hud-main-grid">
+      <!-- LEFT WING: VOICE STT, COMMAND CONSOLE & TELEMETRY -->
+      <section class="hud-panel hud-wing-left" aria-label="Sesli Komut ve Telemetri Konsolu">
+        <div class="panel-header">
+          <span class="panel-title">SESLİ KOMUT &amp; TERMİNAL</span>
+          <span class="panel-code">STT // TR-TR</span>
+        </div>
+
+        <!-- Insecure HTTP LAN Origin Warning & 1-Click Localhost Redirect -->
+        <div class="insecure-origin-banner hidden" id="insecure-origin-banner" role="alert">
+          <div class="insecure-origin-title">⚠ GÜVENSİZ AĞ ADRESİ (MİKROFON ENGELLENDİ)</div>
+          <p class="insecure-origin-desc">
+            Tarayıcılar yerel ağ IP (HTTP) adresinde mikrofon erişimini kısıtlar. Mikrofonu aktif etmek için PC ekranını <strong>localhost</strong> adresinde açın:
+          </p>
+          <button type="button" class="hud-btn hud-btn-amber hud-btn-localhost" id="btn-open-localhost">
+            🔓 MİKROFON İZNİ İÇİN LOCALHOST'TA AÇ (http://localhost:8000/hud)
+          </button>
+        </div>
+
+        <!-- Microphone & Recognition Controls -->
+        <div class="voice-controls-card">
+          <div class="mic-actions-row">
+            <button type="button" class="hud-btn hud-btn-mic" id="btn-ptt-mic" title="Bas-Konuş veya Tek Seferlik Sesli Komut (Boşluk Tuşu)">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+                <path d="M5 10a7 7 0 0 0 14 0"></path>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+              </svg>
+              <span id="ptt-mic-label">BAS KONUŞ</span>
+            </button>
+
+            <button type="button" class="hud-btn hud-btn-outline" id="btn-continuous-mic" aria-pressed="false">
+              <span class="led-indicator" id="continuous-mic-led"></span>
+              <span>SÜREKLİ DİNLE</span>
+            </button>
+          </div>
+
+          <!-- Explicit Microphone Device Selector & Permission/Test Trigger -->
+          <div class="mic-device-row">
+            <label for="mic-device-select" class="sr-only">Mikrofon Cihazı Seçimi</label>
+            <select id="mic-device-select" class="hud-select" title="Aktif Mikrofon Giriş Cihazı">
+              <option value="">Varsayılan Sistem Mikrofonu</option>
+            </select>
+            <button
+              type="button"
+              class="hud-btn hud-btn-outline hud-btn-xs mic-init-btn"
+              id="btn-mic-init"
+              title="Mikrofon İznini Aç, Cihazları Yenile ve Canlı Ses Seviyesini Test Et"
+            >
+              🎙️ MİKROFON SEÇ / TEST
+            </button>
+          </div>
+
+          <!-- Real-Time Live Microphone Input VU Meter -->
+          <div class="mic-live-vu-row" id="mic-live-vu-row">
+            <div class="mic-vu-header">
+              <span class="mic-vu-label" id="mic-live-state">CANLI MİKROFON SEVİYESİ</span>
+              <span class="mic-vu-db" id="mic-live-db">BEKLEMEDE</span>
+            </div>
+            <div class="mic-vu-track">
+              <div class="mic-vu-fill" id="mic-live-meter-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="wake-filter-row">
+            <label class="hud-switch-label" for="toggle-wake-word">
+              <input type="checkbox" id="toggle-wake-word" class="hud-checkbox" />
+              <span class="hud-switch-track"></span>
+              <span class="hud-switch-text">"Jarvis / Uyan" Tetikleme Filtresi</span>
+            </label>
+            <span class="mic-state-tag" id="stt-status-tag">HAZIR</span>
+          </div>
+
+          <!-- Live Transcript Readout Bar -->
+          <div class="transcript-readout" id="live-transcript-box">
+            <div class="transcript-meta">
+              <span>CANLI KOMUT ÇÖZÜMLEYİCİ</span>
+              <span class="intent-badge" id="transcript-intent-badge">BEKLENİYOR</span>
+            </div>
+            <p class="transcript-text" id="live-transcript-text">
+              "Jarvis uyan", "uzay ile ilgili haberleri getir" veya "videoyu aç" diyebilirsiniz...
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Text Command Input Box (Fallback & Direct Testing) -->
+        <form class="quick-command-form" id="quick-command-form" autocomplete="off">
+          <label for="quick-command-input" class="sr-only">Taktik Metin Komutu</label>
+          <input
+            type="text"
+            id="quick-command-input"
+            class="hud-input"
+            placeholder="Komut yazın (ör. uzay haberlerini getir)..."
+          />
+          <button type="submit" class="hud-btn hud-btn-primary hud-btn-sm" id="btn-send-command">
+            GÖNDER
+          </button>
+        </form>
+
+        <!-- Preset Tactical Command Chips -->
+        <div class="preset-chips" aria-label="Hızlı Komut Kısayolları">
+          <button type="button" class="hud-chip" data-cmd="Jarvis uyan">⚡ Jarvis Uyan</button>
+          <button type="button" class="hud-chip" data-cmd="yapay zeka ile ilgili haberleri getir">🤖 Yapay Zeka</button>
+          <button type="button" class="hud-chip" data-cmd="uzay ile ilgili haberleri getir">🛰️ Uzay</button>
+          <button type="button" class="hud-chip" data-cmd="savunma teknolojisi haberlerini getir">🛡️ Savunma</button>
+          <button type="button" class="hud-chip" data-cmd="detaylı araştır">🔍 Araştır</button>
+          <button type="button" class="hud-chip" data-cmd="videoyu aç">🎬 Video Aç</button>
+          <button type="button" class="hud-chip" data-cmd="kapat">✕ Ekranı Temizle</button>
+        </div>
+
+        <!-- System Diagnostics & Event Stream -->
+        <div class="telemetry-diagnostics">
+          <div class="panel-subheader">
+            <span>SİSTEM TELEMETRİSİ</span>
+            <span id="telemetry-fps">60 FPS // 3B AKTİF</span>
+          </div>
+          <div class="telemetry-bars">
+            <div class="t-bar-row">
+              <span class="t-bar-label">REAKTÖR ÇEKİRDEĞİ</span>
+              <div class="t-bar-track"><div class="t-bar-fill" id="bar-reactor-power" style="width: 38%"></div></div>
+              <span class="t-bar-val" id="val-reactor-power">%38</span>
+            </div>
+            <div class="t-bar-row">
+              <span class="t-bar-label">SES FREKANS KAZANCI</span>
+              <div class="t-bar-track"><div class="t-bar-fill" id="bar-audio-level" style="width: 4%"></div></div>
+              <span class="t-bar-val" id="val-audio-level">0 dB</span>
+            </div>
+          </div>
+
+          <div class="event-log-box" aria-label="Sistem Olay Günlüğü">
+            <ul class="event-log-list" id="hud-event-log">
+              <li class="event-log-item"><span class="log-time">--:--:--</span> Sistem başlatılmaya hazır.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTERPIECE: 3D HOLOGRAPHIC ARC-REACTOR, RADAR RINGS & AUDIO WAVEFORM -->
+      <section class="hud-centerpiece" id="hud-centerpiece" aria-label="3B Holografik Ark Reaktörü ve Ses Spektrumu">
+        <div class="reactor-stage" id="reactor-stage">
+          <!-- Concentric Animated SVG Tactical Radar Rings -->
+          <svg class="radar-svg" viewBox="0 0 600 600" aria-hidden="true">
+            <defs>
+              <radialGradient id="radarSweepGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.0" />
+                <stop offset="70%" stop-color="#00e5ff" stop-opacity="0.08" />
+                <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.26" />
+              </radialGradient>
+            </defs>
+
+            <!-- Outer Degree Scale Ring -->
+            <g class="radar-ring-slow">
+              <circle cx="300" cy="300" r="282" fill="none" stroke="rgba(0, 229, 255, 0.18)" stroke-width="1" />
+              <circle cx="300" cy="300" r="274" fill="none" stroke="rgba(0, 229, 255, 0.32)" stroke-width="1.5" stroke-dasharray="3 12" />
+              <text x="300" y="14" class="radar-label" text-anchor="middle">000° KUZEY</text>
+              <text x="588" y="304" class="radar-label" text-anchor="end">090°</text>
+              <text x="300" y="594" class="radar-label" text-anchor="middle">180° GÜNEY</text>
+              <text x="12" y="304" class="radar-label" text-anchor="start">270°</text>
+            </g>
+
+            <!-- Counter-Rotating Segmented Tactical Arc -->
+            <g class="radar-ring-reverse">
+              <circle cx="300" cy="300" r="244" fill="none" stroke="rgba(56, 189, 248, 0.35)" stroke-width="2" stroke-dasharray="68 28 16 28" />
+              <circle cx="300" cy="300" r="232" fill="none" stroke="rgba(0, 229, 255, 0.14)" stroke-width="1" />
+            </g>
+
+            <!-- Radar Scanning Sweep Sector -->
+            <g class="radar-sweep-group">
+              <path d="M300,300 L300,56 A244,244 0 0,1 495,154 Z" fill="url(#radarSweepGrad)" />
+              <line x1="300" y1="300" x2="300" y2="56" stroke="rgba(0, 229, 255, 0.65)" stroke-width="1.5" />
+            </g>
+
+            <!-- Inner Lock-On Brackets & Crosshairs -->
+            <g class="radar-ring-medium">
+              <circle cx="300" cy="300" r="196" fill="none" stroke="rgba(0, 229, 255, 0.42)" stroke-width="1.5" stroke-dasharray="110 44" />
+              <circle cx="300" cy="300" r="168" fill="none" stroke="rgba(14, 165, 233, 0.25)" stroke-width="1" stroke-dasharray="6 8" />
+            </g>
+
+            <!-- Static Precision Reticle Lines -->
+            <line x1="300" y1="24" x2="300" y2="72" stroke="rgba(0, 229, 255, 0.45)" stroke-width="1.5" />
+            <line x1="300" y1="528" x2="300" y2="576" stroke="rgba(0, 229, 255, 0.45)" stroke-width="1.5" />
+            <line x1="24" y1="300" x2="72" y2="300" stroke="rgba(0, 229, 255, 0.45)" stroke-width="1.5" />
+            <line x1="528" y1="300" x2="576" y2="300" stroke="rgba(0, 229, 255, 0.45)" stroke-width="1.5" />
+          </svg>
+
+          <!-- Circular Audio Waveform Ring Canvas (Web Audio API AnalyserNode) -->
+          <canvas id="audio-ring-canvas" class="audio-ring-canvas" width="520" height="520"></canvas>
+
+          <!-- 3D Holographic Arc-Reactor Sphere Container (Three.js + Automatic Canvas 3D Fallback) -->
+          <div class="core-3d-container" id="core-3d-container" title="3B Ark Reaktörü Çekirdeği — Döndürmek için sürükleyin veya tıklayın">
+            <canvas id="core-fallback-canvas" class="core-fallback-canvas" width="340" height="340"></canvas>
+          </div>
+
+          <!-- Energy Burst Shockwave Element for WAKE_UP -->
+          <div class="reactor-burst-ring" id="reactor-burst-ring" aria-hidden="true"></div>
+
+          <!-- Core Telemetry Overlay Labels -->
+          <div class="reactor-readout-top">
+            <span class="reactor-tag" id="reactor-engine-tag">ARK REAKTÖRÜ // 3B HOLOGRAM</span>
+          </div>
+          <div class="reactor-readout-bottom">
+            <span class="reactor-state-label" id="reactor-state-label">BEKLEME DURUMU — UYANDIRMAK İÇİN TETİKLEYİN</span>
+          </div>
+        </div>
+
+        <!-- Linear Oscilloscope / Frequency Spectrum Visualizer + Live Speech Caption -->
+        <div class="speech-visualizer-dock">
+          <canvas id="audio-bars-canvas" class="audio-bars-canvas" width="520" height="54"></canvas>
+          <div class="jarvis-speech-caption" id="jarvis-speech-caption" aria-live="polite">
+            <span class="caption-prefix">JARVIS //</span>
+            <span id="jarvis-speech-text">Ses ve hologram sistemleri hazır, komutunuzu bekliyorum.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT WING: HAND GESTURE TRACKING (@mediapipe/hands) & DOCKED PIP SLOT -->
+      <section class="hud-panel hud-wing-right" aria-label="Kamera El Hareketi Kontrolü ve Taktik İzleme">
+        <div class="panel-header">
+          <span class="panel-title">KAMERA HAREKET KONTROLÜ</span>
+          <span class="panel-code">MEDIAPIPE // HANDS</span>
+        </div>
+
+        <div class="gesture-control-card">
+          <div class="gesture-toolbar">
+            <button type="button" class="hud-btn hud-btn-outline hud-btn-sm" id="btn-toggle-gesture-cam" aria-pressed="false">
+              <span class="led-indicator" id="gesture-cam-led"></span>
+              <span id="gesture-cam-btn-text">KAMERAYI BAŞLAT</span>
+            </button>
+            <span class="gesture-status-pill" id="gesture-status-pill">KAPALI</span>
+          </div>
+
+          <!-- Mini-HUD Camera + Landmark Canvas Viewport -->
+          <div class="gesture-viewport" id="gesture-viewport">
+            <video id="gesture-video" class="gesture-video" playsinline muted></video>
+            <canvas id="gesture-canvas" class="gesture-canvas" width="320" height="200"></canvas>
+
+            <div class="gesture-reticle-overlay" aria-hidden="true">
+              <span class="g-crosshair"></span>
+              <span class="g-zone g-zone-left">◀ SOL</span>
+              <span class="g-zone g-zone-right">SAĞ ▶</span>
+            </div>
+
+            <div class="gesture-placeholder" id="gesture-placeholder">
+              <div class="gesture-placeholder-title">TEMASSIZ EL HAREKETİ SENSÖRÜ</div>
+              <p class="gesture-placeholder-desc" id="gesture-notice-text">
+                Elinizi kamerada sağa veya sola savurarak haber kartları arasında geçiş yapabilirsiniz. Klavye <strong>← / →</strong> ok tuşları her zaman aktiftir.
+              </p>
+            </div>
+          </div>
+
+          <!-- Velocity Meter & Manual Swipe Test Controls -->
+          <div class="gesture-velocity-row">
+            <span class="velocity-label">HAREKET VEKTÖRÜ</span>
+            <div class="velocity-meter">
+              <div class="velocity-center-mark"></div>
+              <div class="velocity-bar" id="gesture-velocity-bar"></div>
+            </div>
+          </div>
+
+          <div class="gesture-fallback-controls">
+            <button type="button" class="hud-btn hud-btn-ghost hud-btn-xs" id="btn-sim-swipe-left" title="Sola Kaydırma Tetikle (Sol Ok)">
+              ◀ Sola Kaydır
+            </button>
+            <button type="button" class="hud-btn hud-btn-ghost hud-btn-xs" id="btn-sim-swipe-right" title="Sağa Kaydırma Tetikle (Sağ Ok)">
+              Sağa Kaydır ▶
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Selected Intelligence Brief Preview & PiP Anchor Slot -->
+        <div class="active-card-inspector" id="active-card-inspector">
+          <div class="panel-subheader">
+            <span>SEÇİLİ HEDEF KARTI</span>
+            <span id="inspector-card-index">#01</span>
+          </div>
+          <h2 class="inspector-headline" id="inspector-headline">İstihbarat akışı yükleniyor...</h2>
+          <div class="inspector-meta" id="inspector-meta">GOOGLE NEWS TR // BEKLENİYOR</div>
+          <div class="inspector-actions">
+            <button type="button" class="hud-btn hud-btn-outline hud-btn-xs" id="btn-inspector-spotlight">
+              ▲ EKRANA YANSIT
+            </button>
+            <button type="button" class="hud-btn hud-btn-primary hud-btn-xs" id="btn-inspector-research">
+              🔍 DETAYLI ARAŞTIR
+            </button>
+          </div>
+        </div>
+
+        <!-- Reserved Anchor Slot Description when Video is Minimized -->
+        <div class="pip-dock-anchor" id="pip-dock-anchor" aria-hidden="true"></div>
+      </section>
+    </main>
+
+    <!-- BOTTOM HOLOGRAPHIC NEWS DECK CAROUSEL -->
+    <section class="hud-news-deck" id="news-carousel-section" aria-label="Holografik Haber Kartları Karuseli">
+      <div class="news-deck-header">
+        <div class="news-deck-title-group">
+          <span class="deck-indicator-dot"></span>
+          <span class="news-deck-title">CANLI İSTİHBARAT AKIŞI</span>
+          <span class="news-topic-badge" id="news-topic-badge">YAPAY ZEKA VE TEKNOLOJİ</span>
+        </div>
+        <div class="news-deck-controls">
+          <span class="news-counter" id="news-counter">00 / 00</span>
+          <button type="button" class="hud-btn hud-btn-icon" id="btn-news-prev" aria-label="Önceki Haber Kartı (Sol Ok)">
+            ◀
+          </button>
+          <button type="button" class="hud-btn hud-btn-icon" id="btn-news-next" aria-label="Sonraki Haber Kartı (Sağ Ok)">
+            ▶
+          </button>
+        </div>
+      </div>
+
+      <div class="news-cards-track" id="news-cards-track" role="listbox" aria-label="Haber Kartları">
+        <!-- Populated dynamically by app.js from STATE_SYNC / NEWS_RESULTS -->
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HOLOGRAPHIC OVERLAY 1: SHOW_ON_HUD SPOTLIGHT PROJECTION MODAL         -->
+  <!-- ===================================================================== -->
+  <div class="hud-modal-backdrop hidden" id="spotlight-modal" role="dialog" aria-modal="true" aria-labelledby="spotlight-title">
+    <article class="hologram-spotlight-card" id="spotlight-card">
+      <div class="spotlight-beam-top" aria-hidden="true"></div>
+      <div class="spotlight-header">
+        <div class="spotlight-origin-badge">
+          <span class="pulse-cyan"></span>
+          <span>MOBİL KUMANDA PROJEKSİYONU // HOLOGRAFİK ODAK</span>
+        </div>
+        <button type="button" class="hud-btn hud-btn-ghost hud-btn-sm" id="btn-close-spotlight">
+          ✕ KAPAT [ESC]
+        </button>
+      </div>
+
+      <div class="spotlight-meta-row">
+        <span class="spotlight-source" id="spotlight-source">KAYNAK</span>
+        <span class="spotlight-date" id="spotlight-date">--</span>
+      </div>
+
+      <h2 class="spotlight-title" id="spotlight-title">Haber Başlığı</h2>
+      <p class="spotlight-summary" id="spotlight-summary">Haber özeti yükleniyor...</p>
+
+      <div class="spotlight-footer">
+        <div class="spotlight-qr-block">
+          <div class="spotlight-link-code" id="spotlight-link-host">news.google.com</div>
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hud-btn hud-btn-outline"
+            id="btn-spotlight-source"
+          >
+            ↗ KAYNAĞI AÇ
+          </a>
+        </div>
+
+        <div class="spotlight-actions">
+          <button type="button" class="hud-btn hud-btn-primary" id="btn-spotlight-research">
+            🔍 DETAYLI ARAŞTIR (AI ANALİZ)
+          </button>
+          <button type="button" class="hud-btn hud-btn-ghost" id="btn-spotlight-dismiss">
+            GERİ AL / KAPAT
+          </button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HOLOGRAPHIC OVERLAY 2: RESEARCH_DETAIL INTELLIGENCE DRAWER/MODAL      -->
+  <!-- ===================================================================== -->
+  <div class="hud-modal-backdrop hidden" id="research-modal" role="dialog" aria-modal="true" aria-labelledby="research-title">
+    <article class="hologram-research-card">
+      <div class="research-header">
+        <div class="research-badges">
+          <span class="research-kicker">JARVIS DERİN İSTİHBARAT ANALİZİ</span>
+          <span class="llm-engine-badge llm-badge-rss" id="research-engine-badge">RSS HIZLI ÖZET</span>
+        </div>
+        <button type="button" class="hud-btn hud-btn-ghost hud-btn-sm" id="btn-close-research">
+          ✕ KAPAT [ESC]
+        </button>
+      </div>
+
+      <div class="research-target-meta">
+        <span id="research-source">KAYNAK</span>
+        <span>•</span>
+        <span id="research-published">--</span>
+      </div>
+      <h2 class="research-title" id="research-title">İncelenen Haber Başlığı</h2>
+
+      <div class="research-analysis-box">
+        <div class="analysis-label">SENTEZLENEN TAKTİK ÖZET</div>
+        <p class="research-analysis-text" id="research-analysis-text">Analiz verisi bekleniyor...</p>
+      </div>
+
+      <div class="research-footer">
+        <button type="button" class="hud-btn hud-btn-outline" id="btn-research-speak">
+          🔊 ANALİZİ SESLENDİR
+        </button>
+        <div class="research-footer-right">
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hud-btn hud-btn-outline"
+            id="btn-research-source-link"
+          >
+            ↗ TAM METİN KAYNAĞI
+          </a>
+          <button type="button" class="hud-btn hud-btn-primary" id="btn-research-done">
+            TAMAMLA
+          </button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HOLOGRAPHIC OVERLAY 3: VIDEO PLAYER (CENTER-STAGE & MINIMIZED PIP)    -->
+  <!-- ===================================================================== -->
+  <section
+    class="hologram-video-stage hidden mode-fullscreen"
+    id="video-stage-container"
+    aria-label="Holografik Video Oynatıcı"
+  >
+    <div class="video-hud-frame">
+      <div class="video-hud-topbar">
+        <div class="video-title-wrap">
+          <span class="video-live-dot"></span>
+          <span class="video-hud-title" id="video-hud-title">JARVIS Taktik Veri Akışı</span>
+        </div>
+        <div class="video-hud-actions">
+          <button type="button" class="hud-btn hud-btn-amber hud-btn-xs hidden" id="btn-video-unmute">
+            🔇 SESİ AÇ
+          </button>
+          <button type="button" class="hud-btn hud-btn-outline hud-btn-xs" id="btn-video-toggle-pip">
+            🗕 KÜÇÜLT (PiP)
+          </button>
+          <button type="button" class="hud-btn hud-btn-ghost hud-btn-xs" id="btn-video-close">
+            ✕ KAPAT
+          </button>
+        </div>
+      </div>
+
+      <div class="video-media-viewport" id="video-media-viewport">
+        <video
+          id="hud-html5-video"
+          class="hud-video-element"
+          controls
+          playsinline
+          preload="metadata"
+        ></video>
+        <iframe
+          id="hud-youtube-iframe"
+          class="hud-youtube-element hidden"
+          title="JARVIS Holografik YouTube Akışı"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hidden TTS Audio Element Connected to Web Audio API AnalyserNode -->
+  <audio id="tts-audio" preload="auto" crossorigin="anonymous"></audio>
+
+  <!-- Three.js CDN (App automatically falls back to Pure HTML5 Canvas 3D Sphere if offline/blocked) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="/hud/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#020813">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="JARVIS StarkPad Mobil Taktik Kumanda — PC Ana Ekran HUD için gerçek zamanlı dokunmatik fırlatma, haber, video ve sesli komut kontrolcüsü.">
+  <title>J.A.R.V.I.S. // Mobil Taktik Kumanda</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/remote/style.css">
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <div id="starkpad-shell" class="starkpad-shell">
+    <!-- 1. TOP CONNECTION & QUICK TACTICAL HEADER -->
+    <header class="top-header" role="banner">
+      <div class="header-row-main">
+        <div class="brand-cluster">
+          <div class="reactor-emblem" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" stroke-width="2">
+              <circle cx="18" cy="18" r="14" stroke-dasharray="16 6" />
+              <circle cx="18" cy="18" r="8" />
+              <circle cx="18" cy="18" r="3" fill="#00e5ff" />
+            </svg>
+          </div>
+          <div class="brand-titles">
+            <h1>J.A.R.V.I.S.</h1>
+            <span id="host-readout" class="brand-subtitle">STARKPAD TAKTİK KUMANDA</span>
+          </div>
+        </div>
+
+        <button id="btn-wake-up" type="button" class="btn-wake" aria-label="JARVIS Sistemini Uyandır">
+          <span class="power-dot"></span>
+          <span id="wake-btn-label">JARVIS UYANDIR</span>
+        </button>
+      </div>
+
+      <div class="header-row-status">
+        <div class="status-pills">
+          <div id="ws-status-pill" class="status-pill is-connecting" role="status">
+            <span class="dot"></span>
+            <span id="ws-status-text">BAĞLANIYOR</span>
+          </div>
+          <div id="hud-status-pill" class="status-pill" role="status">
+            <span class="dot"></span>
+            <span id="hud-status-text">PC HUD: BEKLENİYOR</span>
+          </div>
+        </div>
+        <span id="hud-mode-tag" class="hud-mode-tag">MOD: BEKLEMEDE</span>
+      </div>
+    </header>
+
+    <!-- PERIMETER / GUEST DETECTED ALERT BANNER -->
+    <aside id="guest-alert-banner" class="guest-banner" role="alert" hidden>
+      <div class="guest-banner-body">
+        <div id="guest-alert-icon" class="guest-icon" aria-hidden="true">🐾</div>
+        <div class="guest-copy">
+          <strong id="guest-alert-title">UYARI: MİSAFİR ALGILANDI</strong>
+          <span id="guest-alert-msg">Sanırım bir misafirimiz var.</span>
+        </div>
+      </div>
+      <button id="btn-guest-dismiss" type="button" class="btn-banner-close" aria-label="Uyarıyı kapat">✕</button>
+    </aside>
+
+    <!-- QUICK TOPIC SEARCH, TURKISH CHIPS & ZERO-PERMISSION VOICE/TEXT COMMANDS -->
+    <section class="tactical-controls-card" aria-label="Haber Arama ve Komut Barı">
+      <form id="topic-search-form" class="search-command-row" autocomplete="off">
+        <div class="input-shell">
+          <span class="input-prefix-icon" aria-hidden="true">⌕</span>
+          <input
+            id="topic-input"
+            type="search"
+            placeholder="Haber konusu ara (ör. Kuantum, İHA)..."
+            aria-label="Haber konusu ara"
+          >
+        </div>
+        <button id="btn-topic-fetch" type="submit" class="btn-tactical-submit">GETİR</button>
+      </form>
+
+      <div id="topic-chips" class="topic-chips-scroll" role="group" aria-label="Hazır Haber Konuları">
+        <button type="button" class="topic-chip is-active" data-topic="Yapay Zeka">Yapay Zeka</button>
+        <button type="button" class="topic-chip" data-topic="Uzay">Uzay</button>
+        <button type="button" class="topic-chip" data-topic="Teknoloji">Teknoloji</button>
+        <button type="button" class="topic-chip" data-topic="Bilim">Bilim</button>
+        <button type="button" class="topic-chip" data-topic="Ekonomi">Ekonomi</button>
+        <button type="button" class="topic-chip" data-topic="Savunma">Savunma</button>
+      </div>
+
+      <div class="voice-quick-strip">
+        <button id="btn-voice-ptt" type="button" class="btn-voice-ptt" aria-label="Sesli Komut Gönder">
+          <span id="voice-mic-icon" aria-hidden="true">🎤</span>
+          <span id="voice-btn-label">Sesli Komut</span>
+        </button>
+
+        <form id="inline-cmd-form" class="voice-command-inline" autocomplete="off">
+          <input
+            id="inline-cmd-input"
+            type="text"
+            placeholder="Komut yaz (ör: videoyu aç, kapat)..."
+            aria-label="JARVIS metin komutu"
+          >
+          <button id="btn-inline-cmd" type="submit" class="btn-cmd-send">GÖNDER</button>
+        </form>
+      </div>
+
+      <div id="transcript-readout" class="transcript-readout" hidden>
+        <span id="transcript-text">Komut bekleniyor...</span>
+        <span id="transcript-intent"></span>
+      </div>
+    </section>
+
+    <!-- 2. TACTILE SWIPE-UP LAUNCHPAD ("FIRLATMA ALANI") -->
+    <main style="display: flex; flex-direction: column; gap: 12px;">
+      <section id="launchpad-section" class="launchpad-section" aria-label="Monitöre Fırlatma Alanı">
+        <div class="section-header-bar">
+          <span class="section-label">▲ FIRLATMA ALANI (AKTİF KART)</span>
+          <span id="deck-counter" class="deck-counter">0 / 0</span>
+        </div>
+
+        <div id="launchpad-bay" class="launchpad-bay">
+          <div id="trajectory-guide" class="trajectory-guide">
+            <span class="trajectory-chevrons">▲ ▲ ▲</span>
+            <span id="trajectory-text" class="trajectory-text">▲ MONİTÖRE FIRLATMAK İÇİN YUKARI KAYDIR</span>
+          </div>
+
+          <article id="launchpad-card" class="launchpad-card" aria-live="polite">
+            <div class="card-meta-top">
+              <span id="lp-source" class="card-source-badge">JARVIS VERİ AKIŞI</span>
+              <span id="lp-published" class="card-time">Senkronize ediliyor...</span>
+            </div>
+            <h2 id="lp-title" class="launchpad-title">Haber akışı yükleniyor...</h2>
+            <p id="lp-summary" class="launchpad-summary">
+              Sunucu bağlantısı kurulduğunda güncel haber kartları burada belirecek. Kartı yukarı kaydırarak PC HUD ekranına fırlatabilirsiniz.
+            </p>
+            <div class="launchpad-actions">
+              <button id="btn-launchpad-throw" type="button" class="btn-throw-primary">
+                HUD'a Fırlat ▲
+              </button>
+              <button id="btn-launchpad-research" type="button" class="btn-secondary-icon" aria-label="Bu haberi araştır">
+                🔍 Özetle
+              </button>
+              <a
+                id="btn-launchpad-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary-icon"
+                aria-label="Haber kaynağını yeni sekmede aç"
+              >
+                Kaynak ↗
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- RESEARCH DETAIL INTELLIGENCE PANEL (DISPLAYED ON PHONE TOO) -->
+      <section id="research-panel" class="research-panel" aria-label="JARVIS İstihbarat Özeti" hidden>
+        <div class="research-header">
+          <div class="research-badges">
+            <span class="section-label">🔍 İSTİHBARAT ANALİZİ</span>
+            <span id="research-llm-badge" class="llm-badge">RSS HIZLI ÖZET</span>
+          </div>
+          <button id="btn-research-hide" type="button" class="btn-sheet-close" aria-label="Analiz panelini gizle">✕</button>
+        </div>
+        <h3 id="research-title" class="research-title">Analiz Başlığı</h3>
+        <p id="research-analysis" class="research-body">Analiz verisi bekleniyor...</p>
+      </section>
+
+      <!-- SYNCHRONIZED NEWS DECK LIST -->
+      <section class="deck-list-section" aria-label="Senkronize Haber Destesi">
+        <div class="section-header-bar">
+          <span id="deck-topic-title" class="section-label">📡 HABER DESTESİ</span>
+          <span class="deck-counter">Kart seç veya ▲ fırlat</span>
+        </div>
+
+        <div id="news-deck-list" class="news-deck-list">
+          <div class="empty-deck-notice">JARVIS sunucusundan haber destesi bekleniyor...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 3. CORE REMOTE ACTION CONTROLS (STICKY BOTTOM TACTICAL DOCK) -->
+  <nav id="tactical-dock" class="tactical-dock" aria-label="Taktik Kumanda Kontrolleri">
+    <div class="dock-row-nav">
+      <button id="btn-prev-card" type="button" class="btn-dock">
+        ◀ Önceki
+      </button>
+      <button id="btn-research" type="button" class="btn-dock btn-dock-accent">
+        🔍 Detaylı Araştır
+      </button>
+      <button id="btn-next-card" type="button" class="btn-dock">
+        Sonraki ▶
+      </button>
+    </div>
+
+    <div class="dock-row-actions">
+      <button id="btn-video-toggle" type="button" class="btn-dock btn-dock-video">
+        <span id="video-btn-text">🎬 Video Aç</span>
+      </button>
+      <button id="btn-video-sheet-open" type="button" class="btn-dock" aria-label="Özel MP4 veya YouTube URL gönder" title="Özel Video URL">
+        🔗 URL
+      </button>
+      <button id="btn-close-overlay" type="button" class="btn-dock btn-dock-close">
+        ↩ Geri Al / Kapat
+      </button>
+    </div>
+  </nav>
+
+  <!-- CUSTOM VIDEO (MP4 / YOUTUBE) LAUNCH SHEET -->
+  <div id="video-sheet-backdrop" class="sheet-backdrop" hidden>
+    <div class="tactical-sheet" role="dialog" aria-modal="true" aria-labelledby="video-sheet-title">
+      <div class="sheet-header">
+        <h2 id="video-sheet-title">🎬 TAKTİK VİDEO &amp; YOUTUBE FIRLATICI</h2>
+        <button id="btn-video-sheet-close" type="button" class="btn-sheet-close" aria-label="Paneli kapat">✕</button>
+      </div>
+
+      <p class="sheet-note">
+        Varsayılan taktik akışı başlatabilir veya özel bir <strong>MP4 / WebM / YouTube</strong> bağlantısı yapıştırıp yukarı kaydırarak PC HUD ekranına gönderebilirsiniz.
+      </p>
+
+      <div class="sheet-field">
+        <label for="custom-video-url">VİDEO VEYA YOUTUBE URL</label>
+        <input
+          id="custom-video-url"
+          type="url"
+          value="/assets/demo.mp4"
+          placeholder="https://www.youtube.com/watch?v=... veya /assets/demo.mp4"
+        >
+      </div>
+
+      <div class="sheet-field">
+        <label for="custom-video-title">HUD VİDEO BAŞLIĞI</label>
+        <input
+          id="custom-video-title"
+          type="text"
+          value="JARVIS Taktik Veri Akışı"
+          placeholder="JARVIS Taktik Veri Akışı"
+        >
+      </div>
+
+      <div id="video-swipe-pad" class="video-swipe-pad">
+        <strong>▲ VİDEOYU HUD'A FIRLATMAK İÇİN YUKARI KAYDIR</strong>
+        <span>veya aşağıdaki hızlı aksiyon butonlarını kullanın</span>
+      </div>
+
+      <div class="sheet-btn-row">
+        <button id="btn-send-custom-video" type="button" class="btn-throw-primary">
+          🎬 HUD'da Oynat ▲
+        </button>
+        <button id="btn-sheet-minimize-video" type="button" class="btn-secondary-icon">
+          🗕 Küçült / Sabitle
+        </button>
+        <button id="btn-reset-demo-video" type="button" class="btn-secondary-icon">
+          Varsayılan Demo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTTP LAN SAFE VOICE COMMAND & QUICK COMMAND SHEET -->
+  <div id="voice-sheet-backdrop" class="sheet-backdrop" hidden>
+    <div class="tactical-sheet" role="dialog" aria-modal="true" aria-labelledby="voice-sheet-title">
+      <div class="sheet-header">
+        <h2 id="voice-sheet-title">🎤 SESLİ &amp; HIZLI KOMUT MERKEZİ</h2>
+        <button id="btn-voice-sheet-close" type="button" class="btn-sheet-close" aria-label="Paneli kapat">✕</button>
+      </div>
+
+      <p id="voice-lan-notice" class="sheet-note">
+        <strong>Yerel Wi-Fi (HTTP) Bilgisi:</strong> Mobil tarayıcılar güvenlik politikası gereği <code>http://192.168.x.x</code> bağlantılarında telefon mikrofonunu kısıtlar. <strong>PC Ana Ekran (HUD) mikrofonu varsayılan olarak aktiftir!</strong> Buradan dokunmatik veya yazılı komutları sıfır izinle anında gönderebilirsiniz.
+      </p>
+
+      <form id="sheet-cmd-form" class="search-command-row" autocomplete="off">
+        <div class="input-shell">
+          <span class="input-prefix-icon" aria-hidden="true">⌘</span>
+          <input
+            id="sheet-cmd-input"
+            type="text"
+            placeholder="Türkçe komut yazın (ör: uzay haberlerini getir)..."
+            aria-label="JARVIS Türkçe komut girişi"
+          >
+        </div>
+        <button type="submit" class="btn-tactical-submit">ÇALIŞTIR</button>
+      </form>
+
+      <div class="sheet-field">
+        <label>TEK DOKUNUŞ HAZIR SESLİ KOMUTLAR</label>
+        <div id="quick-cmd-grid" class="quick-cmd-grid">
+          <button type="button" class="btn-quick-cmd" data-cmd="Jarvis uyan">⚡ Jarvis uyan</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Yapay zeka ile ilgili haberleri getir">🤖 Yapay zeka haberleri</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Uzay ile ilgili haberleri getir">🚀 Uzay haberleri</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Savunma ile ilgili haberleri getir">🛡️ Savunma haberleri</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Detaylı araştır">🔍 Detaylı araştır</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Sonraki haber">▶ Sonraki haber</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Önceki haber">◀ Önceki haber</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Son videomu aç">🎬 Son videomu aç</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Videoyu küçült">🗕 Videoyu küçült</button>
+          <button type="button" class="btn-quick-cmd" data-cmd="Ekranı temizle">↩ Ekranı temizle</button>
+        </div>
+      </div>
+
+      <p class="sheet-note">
+        <strong>İpucu (Chrome Mobil Mikrofon Açma):</strong> Telefon mikrofonunu HTTP üzerinden de kullanmak isterseniz Chrome adres çubuğuna
+        <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> yazıp
+        <code id="origin-flag-value">http://192.168.x.x:8000</code> adresini ekleyerek <strong>Enabled</strong> yapabilirsiniz.
+        <button id="btn-copy-origin" type="button" class="btn-card-throw" style="margin-top: 8px; display: inline-block;">
+          Origin Adresini Kopyala
+        </button>
+      </p>
+    </div>
+  </div>
+
+  <script src="/remote/app.js" defer></script>
+</body>
+</html>
